@@ -79,52 +79,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const baOuterNextBtn = document.getElementById('baOuterNextBtn');
   const baTabBtns = document.querySelectorAll('.ba-tab-btn');
 
-  const beforeAfterSlides = [
-    {
-      id: 0,
-      name: "Бања & Керамика",
-      title: "Бања со керамика 120x60, ниша со LED и скриен сифон",
-      beforeImg: "assets/images/renovation-before.jpg",
-      afterImg: "assets/images/tiles-bathroom.jpg",
-      beforeDetail: "Сурова состојба: отстранета стара керамика, цевки и шут",
-      afterDetail: "Керамика 120x60 • Ниша со LED • 45° Герунг",
-      beforeLegend: "0% Суров простор",
-      afterLegend: "100% Финален луксуз"
-    },
-    {
-      id: 1,
-      name: "Дневна Соба",
-      title: "Дневна соба со каскаден Knauf LED таван и ТВ панел",
-      beforeImg: "assets/images/living-before.jpg",
-      afterImg: "assets/images/living-after.jpg",
-      beforeDetail: "Рушење, суров бетонски плафон и отворени електрични канали",
-      afterDetail: "Спуштен Knauf таван со скриено LED светло • Дрвен ТВ панел",
-      beforeLegend: "0% Бетон & Кабли",
-      afterLegend: "100% Премиум Дневна Соба"
-    },
-    {
-      id: 2,
-      name: "Кујна & Остров",
-      title: "Модерна кујна со мермерен остров и керамика 120x60",
-      beforeImg: "assets/images/kitchen-before.jpg",
-      afterImg: "assets/images/kitchen-after.jpg",
-      beforeDetail: "Отстранети стари елементи, соголена ѕидарија и отворени цевки",
-      afterDetail: "Мермерен остров • Гранитна керамика 120x60 • Вградено LED",
-      beforeLegend: "0% Демонтиран простор",
-      afterLegend: "100% Модерен отворен концепт"
-    },
-    {
-      id: 3,
-      name: "Спална & Под",
-      title: "Спална соба со природна рибина коска паркет и сокриена завесница",
-      beforeImg: "assets/images/bedroom-before.jpg",
-      afterImg: "assets/images/bedroom-after.jpg",
-      beforeDetail: "Испукана бетонска кошулица и припрема на подлога со прајмер",
-      afterDetail: "Рибина коска паркет • 8cm бели MDF лајсни • Ласерска нивелација",
-      beforeLegend: "0% Нерамен бетон",
-      afterLegend: "100% Совршена подна изведба"
+  function getBeforeAfterSlides() {
+    if (window.AnthraI18n && window.AnthraI18n.getData) {
+      return window.AnthraI18n.getData().beforeAfterSlides;
     }
-  ];
+    return [];
+  }
 
   let currentSlideIndex = 0;
 
@@ -154,11 +114,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function applySlideText(slide, index, total) {
+    if (!slide) return;
+    if (baAfterDetail) {
+      baAfterDetail.textContent = slide.afterDetail || '';
+      baAfterDetail.style.display = slide.afterDetail ? '' : 'none';
+    }
+    if (baBeforeDetail) {
+      baBeforeDetail.textContent = slide.beforeDetail || '';
+      baBeforeDetail.style.display = slide.beforeDetail ? '' : 'none';
+    }
+    if (baCurrentTitle) baCurrentTitle.textContent = slide.title;
+    if (baLegendBefore) baLegendBefore.textContent = slide.beforeLegend;
+    if (baLegendAfter) baLegendAfter.textContent = slide.afterLegend;
+    if (baSlideCounter) baSlideCounter.textContent = `0${index + 1} / 0${total}`;
+  }
+
   function renderSlide(index) {
-    if (index < 0) index = beforeAfterSlides.length - 1;
-    if (index >= beforeAfterSlides.length) index = 0;
+    const slides = getBeforeAfterSlides();
+    if (!slides.length) return;
+    if (index < 0) index = slides.length - 1;
+    if (index >= slides.length) index = 0;
     currentSlideIndex = index;
-    const slide = beforeAfterSlides[index];
+    const slide = slides[index];
 
     // Subtle fade effect for smooth room transition
     if (baWrapper) {
@@ -169,18 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       if (baAfterImgTag) baAfterImgTag.src = slide.afterImg;
       if (baBeforeImgTag) baBeforeImgTag.src = slide.beforeImg;
-      if (baAfterDetail) {
-        baAfterDetail.textContent = slide.afterDetail || '';
-        baAfterDetail.style.display = slide.afterDetail ? '' : 'none';
-      }
-      if (baBeforeDetail) {
-        baBeforeDetail.textContent = slide.beforeDetail || '';
-        baBeforeDetail.style.display = slide.beforeDetail ? '' : 'none';
-      }
-      if (baCurrentTitle) baCurrentTitle.textContent = slide.title;
-      if (baLegendBefore) baLegendBefore.textContent = slide.beforeLegend;
-      if (baLegendAfter) baLegendAfter.textContent = slide.afterLegend;
-      if (baSlideCounter) baSlideCounter.textContent = `0${index + 1} / 0${beforeAfterSlides.length}`;
+      applySlideText(slide, index, slides.length);
 
       // Reset slider to 50%
       if (baRange) baRange.value = 50;
@@ -204,12 +171,20 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Preload all slide images for instant, flicker-free switching
-  beforeAfterSlides.forEach(s => {
+  getBeforeAfterSlides().forEach(s => {
     const img1 = new Image();
     img1.src = s.beforeImg;
     const img2 = new Image();
     img2.src = s.afterImg;
   });
+
+  // Ensure initial slide text matches active language on load
+  (function syncInitialSlide() {
+    const slides = getBeforeAfterSlides();
+    if (slides[currentSlideIndex]) {
+      applySlideText(slides[currentSlideIndex], currentSlideIndex, slides.length);
+    }
+  })();
 
   if (baRange && baBeforeImg && baHandle) {
     syncBeforeImageSize();
@@ -266,72 +241,64 @@ document.addEventListener('DOMContentLoaded', () => {
   const visLabel3 = document.getElementById('visLabel3');
   const visSub3 = document.getElementById('visSub3');
 
-  const stageData = {
-    1: {
-      title: "Фаза 1: Увид на терен, Демонтажа & Подготовка",
-      badge: "Увид & Подготовка",
-      desc: "Секој успешен простор започнува со точна ласерска геометрија. Излегуваме на терен, го отстрануваме стариот материјал, ги испитуваме подовите и ѕидовите со професионални ласерски нивелири со толеранција под 1mm и ја подготвуваме основата низ сите 4 простории од објектот.",
-      rooms: [
-        { name: "Бања", status: "Демонтажа & шут", img: "assets/images/renovation-before.jpg" },
-        { name: "Дневна Соба", status: "Суров бетон & кабли", img: "assets/images/living-before.jpg" },
-        { name: "Кујна", status: "Инсталации & ѕид", img: "assets/images/kitchen-before.jpg" },
-        { name: "Спална Соба", status: "Припрема на подлога", img: "assets/images/bedroom-before.jpg" }
-      ],
-      points: [
-        "Ласерска проверка на рамнини и прави агли (90°)",
-        "Чиста демонтажа и организиран одвоз на градежен шут",
-        "Хидроизолациска подготовка и прајмери за максимална атхезија"
-      ]
-    },
-    2: {
-      title: "Фаза 2: Сува Градба, Гипс Картон & Скриено LED Светло",
-      badge: "Архитектура на Тавани",
-      desc: "Изведба на модерни каскадни спуштени тавани со Knauf системи низ целата куќа. Вградуваме алуминиумски профили за скриени индиректни LED светла, завесници и акустични преградни ѕидови со камена волна.",
-      rooms: [
-        { name: "Бања", status: "Влагоотпорен гипс", img: "assets/images/phase-drywall-bath.jpg" },
-        { name: "Дневна Соба", status: "Knauf каскаден таван", img: "assets/images/gypsum-ceiling.jpg" },
-        { name: "Кујна", status: "LED кутија за аспиратор", img: "assets/images/phase-drywall-kitchen.jpg" },
-        { name: "Спална Соба", status: "Сокриена завесница", img: "assets/images/phase-drywall-bedroom.jpg" }
-      ],
-      points: [
-        "Knauf алуминиумска подконструкција со анкер висење без вибрации",
-        "Алуминиумски канали за вградени магнетни шини и LED траки",
-        "Педантно бандажирање со мрежа и Q4 финиш без видливи споеви"
-      ]
-    },
-    3: {
-      title: "Фаза 3: Керамика Голем Формат & Премиум Винил Подови",
-      badge: "Мајсторска Изведба",
-      desc: "Поставување на керамика од голем формат (120x60 / 120x120) со дијамантски 45° герунг споеви во влажните зони, и премиум водоотпорни LVT/SPC винил подови и паркет со висока звучна изолација.",
-      rooms: [
-        { name: "Бања", status: "Керамика 120x60 & герунг", img: "assets/images/phase-tiling-bath.jpg" },
-        { name: "Дневна Соба", status: "SPC винил монтажа", img: "assets/images/flooring-vinyl.jpg" },
-        { name: "Кујна", status: "Гранитна подна керамика", img: "assets/images/phase-tiling-kitchen.jpg" },
-        { name: "Спална Соба", status: "Рибина коска паркет", img: "assets/images/flooring-parquet.jpg" }
-      ],
-      points: [
-        "Герунг обработка на сите надворешни агли под 45° без пластични лајсни",
-        "Водоотпорни SPC Винил подови – тивки, топли и идеални за кујни и бањи",
-        "Ласерски дистанцери и 2-компонентни епоксидни фуги отпорни на дамки"
-      ]
-    },
-    4: {
-      title: "Фаза 4: Финален Луксуз & Контрола на Квалитет",
-      badge: "Твој простор. Наша експертиза.",
-      desc: "Финална монтажа на санитарија, 8cm бели MDF лајсни за подови, тестирање на осветлувањето и детално примопредавање на чист и готов објект според договор клуч на рака.",
-      rooms: [
-        { name: "Бања", status: "Финален луксуз", img: "assets/images/tiles-bathroom.jpg" },
-        { name: "Дневна Соба", status: "Премиум изведба", img: "assets/images/living-after.jpg" },
-        { name: "Кујна", status: "Мермерен остров & LED", img: "assets/images/kitchen-after.jpg" },
-        { name: "Спална Соба", status: "Комплетиран комфор", img: "assets/images/bedroom-after.jpg" }
-      ],
-      points: [
-        "Детална проверка на секој раб и фуга со сопственикот",
-        "Писмена гаранција за стабилност и квалитет на изведбата",
-        "Просторот се предава целосно исчистен и подготвен за живеење"
-      ]
+  function getStageData() {
+    if (window.AnthraI18n && window.AnthraI18n.getData) {
+      return window.AnthraI18n.getData().stageData;
     }
-  };
+    return {};
+  }
+
+  let currentStage = '1';
+
+  function renderStageContent(stage, animate = true) {
+    currentStage = String(stage);
+    const data = getStageData()[currentStage];
+    if (!data) return;
+
+    const applyRoomContent = () => {
+      if (data.rooms && data.rooms.length === 4) {
+        if (visImg0) visImg0.src = data.rooms[0].img;
+        if (visLabel0) visLabel0.textContent = data.rooms[0].name;
+        if (visSub0) visSub0.textContent = data.rooms[0].status;
+
+        if (visImg1) visImg1.src = data.rooms[1].img;
+        if (visLabel1) visLabel1.textContent = data.rooms[1].name;
+        if (visSub1) visSub1.textContent = data.rooms[1].status;
+
+        if (visImg2) visImg2.src = data.rooms[2].img;
+        if (visLabel2) visLabel2.textContent = data.rooms[2].name;
+        if (visSub2) visSub2.textContent = data.rooms[2].status;
+
+        if (visImg3) visImg3.src = data.rooms[3].img;
+        if (visLabel3) visLabel3.textContent = data.rooms[3].name;
+        if (visSub3) visSub3.textContent = data.rooms[3].status;
+      }
+    };
+
+    if (visualizerGrid && animate) {
+      visualizerGrid.style.opacity = '0.3';
+      setTimeout(() => {
+        applyRoomContent();
+        visualizerGrid.style.opacity = '1';
+      }, 180);
+    } else {
+      applyRoomContent();
+    }
+
+    if (stageTitle) stageTitle.textContent = data.title;
+    if (stageBadge) stageBadge.textContent = data.badge;
+    if (stageDesc) stageDesc.textContent = data.desc;
+    if (stagePoints) {
+      stagePoints.innerHTML = data.points
+        .map(p => `<li class="flex items-start gap-2.5 text-zinc-300 text-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#E5252A] mt-2 shrink-0"></span>
+          <span>${p}</span>
+        </li>`).join('');
+    }
+  }
+
+  // Ensure initial stage text matches active language on load
+  renderStageContent(currentStage, false);
 
   stageButtons.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -346,43 +313,17 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.classList.remove('bg-[#14161A]', 'text-zinc-400', 'border-white/10');
       btn.classList.add('bg-[#E5252A]', 'text-white', 'border-[#E5252A]', 'glow-red-sm');
 
-      const data = stageData[stage];
-      if (data) {
-        if (visualizerGrid) {
-          visualizerGrid.style.opacity = '0.3';
-          setTimeout(() => {
-            if (data.rooms && data.rooms.length === 4) {
-              if (visImg0) visImg0.src = data.rooms[0].img;
-              if (visLabel0) visLabel0.textContent = data.rooms[0].name;
-              if (visSub0) visSub0.textContent = data.rooms[0].status;
-
-              if (visImg1) visImg1.src = data.rooms[1].img;
-              if (visLabel1) visLabel1.textContent = data.rooms[1].name;
-              if (visSub1) visSub1.textContent = data.rooms[1].status;
-
-              if (visImg2) visImg2.src = data.rooms[2].img;
-              if (visLabel2) visLabel2.textContent = data.rooms[2].name;
-              if (visSub2) visSub2.textContent = data.rooms[2].status;
-
-              if (visImg3) visImg3.src = data.rooms[3].img;
-              if (visLabel3) visLabel3.textContent = data.rooms[3].name;
-              if (visSub3) visSub3.textContent = data.rooms[3].status;
-            }
-            visualizerGrid.style.opacity = '1';
-          }, 180);
-        }
-        if (stageTitle) stageTitle.textContent = data.title;
-        if (stageBadge) stageBadge.textContent = data.badge;
-        if (stageDesc) stageDesc.textContent = data.desc;
-        if (stagePoints) {
-          stagePoints.innerHTML = data.points
-            .map(p => `<li class="flex items-start gap-2.5 text-zinc-300 text-sm">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#E5252A] mt-2 shrink-0"></span>
-              <span>${p}</span>
-            </li>`).join('');
-        }
-      }
+      renderStageContent(stage, true);
     });
+  });
+
+  // React to language changes for dynamic visualizer & before/after slider
+  window.addEventListener('anthra:langchange', () => {
+    renderStageContent(currentStage, false);
+    const slides = getBeforeAfterSlides();
+    if (slides[currentSlideIndex]) {
+      applySlideText(slides[currentSlideIndex], currentSlideIndex, slides.length);
+    }
   });
 
   // Interactive Expanding Multi-Room Grid on Hover / Tap (Smooth Luxury Transition)
@@ -437,7 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Preload all stage visualizer images for instant switching
-  Object.values(stageData).forEach(stg => {
+  Object.values(getStageData()).forEach(stg => {
     if (stg.rooms) {
       stg.rooms.forEach(r => {
         const img = new Image();
@@ -530,8 +471,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!item) return;
 
       const img = item.querySelector('img');
-      const title = item.dataset.title || 'Проект на ANTHRA';
-      const desc = item.dataset.desc || 'Професионална изведба со највисок квалитет.';
+      const i18nData = window.AnthraI18n ? window.AnthraI18n.getData() : null;
+      const title = item.dataset.title || (i18nData ? i18nData.defaultProjectTitle : 'Проект на ANTHRA');
+      const desc = item.dataset.desc || (i18nData ? i18nData.defaultProjectDesc : 'Професионална изведба со највисок квалитет.');
 
       if (lightboxModal && lightboxImg && img) {
         lightboxImg.src = img.src;
@@ -551,15 +493,20 @@ document.addEventListener('DOMContentLoaded', () => {
       const projects = await window.AnthraCMS.getProjects();
       if (!projects || projects.length === 0) return;
 
+      const i18nData = window.AnthraI18n ? window.AnthraI18n.getData() : null;
+      const stdCats = (i18nData && i18nData.standardCategories) || {};
+      const clickDetailText = window.AnthraI18n ? window.AnthraI18n.t('gal_click_detail') : 'Кликни за детален приказ';
+
       // Create and prepend custom uploaded projects to the gallery
       const dynamicElements = projects.map(p => {
         const div = document.createElement('div');
         div.className = 'gallery-item dynamic-item group cursor-pointer';
         div.dataset.category = p.category || 'all';
-        div.dataset.title = p.title || 'Проект на ANTHRA';
-        div.dataset.desc = p.description || 'Професионална изведба со највисок квалитет.';
+        div.dataset.title = p.title || (i18nData ? i18nData.defaultProjectTitle : 'Проект на ANTHRA');
+        div.dataset.desc = p.description || (i18nData ? i18nData.defaultProjectDesc : 'Професионална изведба со највисок квалитет.');
 
         const isContain = (p.image_fit === 'contain') || (p.image_url && p.image_url.includes('fit=contain'));
+        const badgeLabel = (p.category && stdCats[p.category]) || p.category_label || p.category;
 
         div.innerHTML = `
           <div class="gallery-img-container rounded-2xl overflow-hidden border border-white/10 bg-[#14161A] h-72 relative flex items-center justify-center">
@@ -570,9 +517,9 @@ document.addEventListener('DOMContentLoaded', () => {
               <img src="${p.image_url}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
             `}
             <div class="absolute inset-0 z-20 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-6 flex flex-col justify-end">
-              <span class="text-[#E5252A] text-xs font-sans font-bold uppercase">${p.category_label || p.category}</span>
+              <span class="dynamic-gal-badge text-[#E5252A] text-xs font-sans font-bold uppercase">${badgeLabel}</span>
               <h4 class="text-white font-bold text-base line-clamp-1">${p.title}</h4>
-              <p class="text-zinc-300 text-xs mt-1">Кликни за детален приказ</p>
+              <p class="dynamic-gal-click text-zinc-300 text-xs mt-1">${clickDetailText}</p>
             </div>
           </div>
         `;
@@ -633,15 +580,31 @@ document.addEventListener('DOMContentLoaded', () => {
   const ANTHRA_VIBER_NUMBER = '38971778256';    // Viber: 071 778 256
 
   function handleInquirySend(channel) {
+    const inq = (window.AnthraI18n && window.AnthraI18n.getData().inquiry) || {
+      missingFieldsAlert: 'Ве молиме пополнете ги задолжителните полиња (Име и Телефон) пред да испратите.',
+      defaultCity: 'Скопје',
+      defaultSpace: 'Стан',
+      defaultSqm: 'Ориентационо',
+      defaultServices: 'Општо барање за увид',
+      greeting: 'Почитувани ANTHRA,\nБи сакал да закажам теренски увид:',
+      labelName: 'Име',
+      labelPhone: 'Телефон',
+      labelCity: 'Град/Локација',
+      labelSpace: 'Објект',
+      labelServices: 'Потребни услуги',
+      labelNotes: 'Забелешка',
+      closing: 'Ве молам за повратна информација за термин за увид.'
+    };
+
     const clientName = document.getElementById('inquiryName')?.value.trim();
     const clientPhone = document.getElementById('inquiryPhone')?.value.trim();
-    const city = document.getElementById('inquiryCity')?.value.trim() || 'Скопје';
-    const spaceType = document.querySelector('input[name="spaceType"]:checked')?.value || 'Стан';
-    const sqm = document.getElementById('inquirySqm')?.value.trim() || 'Ориентационо';
+    const city = document.getElementById('inquiryCity')?.value.trim() || inq.defaultCity;
+    const spaceType = document.querySelector('input[name="spaceType"]:checked')?.value || inq.defaultSpace;
+    const sqm = document.getElementById('inquirySqm')?.value.trim() || inq.defaultSqm;
     const notes = document.getElementById('inquiryNotes')?.value.trim() || '';
 
     if (!clientName || !clientPhone) {
-      alert('Ве молиме пополнете ги задолжителните полиња (Име и Телефон) пред да испратите.');
+      alert(inq.missingFieldsAlert);
       if (!clientName) document.getElementById('inquiryName')?.focus();
       else document.getElementById('inquiryPhone')?.focus();
       return;
@@ -652,17 +615,17 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.inquiry-service:checked').forEach(cb => {
       selectedServices.push(cb.value);
     });
-    const servicesText = selectedServices.length > 0 ? selectedServices.join(', ') : 'Општо барање за увид';
+    const servicesText = selectedServices.length > 0 ? selectedServices.join(', ') : inq.defaultServices;
 
     // Structured message template
-    const message = `Почитувани ANTHRA,\nБи сакал да закажам теренски увид:\n\n` +
-      `👤 Име: ${clientName}\n` +
-      `📞 Телефон: ${clientPhone}\n` +
-      `📍 Град/Локација: ${city}\n` +
-      `🏠 Објект: ${spaceType} (~${sqm})\n` +
-      `🔨 Потребни услуги: ${servicesText}\n` +
-      (notes ? `📝 Забелешка: ${notes}\n\n` : '\n') +
-      `Ве молам за повратна информација за термин за увид.`;
+    const message = `${inq.greeting}\n\n` +
+      `👤 ${inq.labelName}: ${clientName}\n` +
+      `📞 ${inq.labelPhone}: ${clientPhone}\n` +
+      `📍 ${inq.labelCity}: ${city}\n` +
+      `🏠 ${inq.labelSpace}: ${spaceType} (~${sqm})\n` +
+      `🔨 ${inq.labelServices}: ${servicesText}\n` +
+      (notes ? `📝 ${inq.labelNotes}: ${notes}\n\n` : '\n') +
+      inq.closing;
 
     const encoded = encodeURIComponent(message);
 
